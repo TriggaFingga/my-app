@@ -15,6 +15,32 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
   const [volume, setVolume] = useState(0.8);
   const [isMuted, setIsMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+
+  const ensureAudioGraph = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (!audioContextRef.current) {
+      audioContextRef.current = new AudioContext();
+    }
+
+    if (!gainNodeRef.current) {
+      gainNodeRef.current = audioContextRef.current.createGain();
+      gainNodeRef.current.connect(audioContextRef.current.destination);
+    }
+
+    if (!sourceNodeRef.current) {
+      sourceNodeRef.current = audioContextRef.current.createMediaElementSource(audio);
+      sourceNodeRef.current.connect(gainNodeRef.current);
+    }
+
+    if (audioContextRef.current.state === 'suspended') {
+      await audioContextRef.current.resume();
+    }
+  };
 
   useEffect(() => {
     if (station && isPlaying) {
@@ -35,6 +61,10 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
     if (audioRef.current) {
       audioRef.current.volume = volume;
       audioRef.current.muted = isMuted;
+    }
+
+    if (gainNodeRef.current) {
+      gainNodeRef.current.gain.value = isMuted ? 0 : volume;
     }
   }, [volume, isMuted]);
 
@@ -77,6 +107,7 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
 
   const togglePlay = () => {
     if (!station) return;
+    void ensureAudioGraph();
     setIsPlaying(!isPlaying);
   };
 
@@ -173,6 +204,7 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
                 onChange={(e) => {
                   const nextVolume = parseFloat(e.target.value);
                   setVolume(nextVolume);
+                  void ensureAudioGraph();
                   if (nextVolume > 0 && isMuted) {
                     setIsMuted(false);
                   }
@@ -212,7 +244,7 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
         </div>
       </div>
 
-      <audio ref={audioRef} hidden />
+      <audio ref={audioRef} hidden playsInline />
     </div>
   );
 }

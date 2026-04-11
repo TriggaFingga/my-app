@@ -186,12 +186,14 @@ export default function App() {
           </div>
           <button
             onClick={handleRandomStationPlay}
-            className="ml-1 sm:ml-2 h-9 sm:h-10 px-2 sm:px-4 rounded-full bg-white/[0.04] border border-white/10 hover:bg-white/[0.12] transition-all flex items-center gap-1.5 sm:gap-2 shrink-0"
-            title="隨機播放全球電台"
+            className="ml-1 sm:ml-2 h-10 sm:h-11 px-3 sm:px-5 rounded-full bg-orange-500 text-black border border-orange-300/60 hover:bg-orange-400 transition-all flex items-center gap-2 shrink-0 shadow-[0_0_24px_rgba(255,120,40,0.45)] font-semibold"
+            title="一鍵啟動隨機全球電台"
           >
-            <Globe size={13} className="text-orange-400" />
-            <Shuffle size={12} className="text-white/70" />
-            <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">Random Play</span>
+            <Globe size={14} className="text-black" />
+            <Shuffle size={14} className="text-black/80" />
+            <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.15em] text-black/85">
+              一鍵隨機啟動
+            </span>
           </button>
         </div>
 
@@ -312,6 +314,15 @@ export default function App() {
           </div>
         </section>
       </main>
+
+      <button
+        onClick={handleRandomStationPlay}
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] lg:hidden h-12 px-6 rounded-full bg-orange-500 text-black border border-orange-300/70 shadow-[0_0_30px_rgba(255,120,40,0.5)] flex items-center gap-2 font-semibold"
+      >
+        <Globe size={16} />
+        <Shuffle size={16} />
+        <span className="text-[11px] font-mono uppercase tracking-[0.18em]">一鍵隨機啟動</span>
+      </button>
 
       {/* Mobile/iPad Sidebar Overlay */}
       <AnimatePresence>

@@ -1,5 +1,5 @@
 const CACHE_TTL_MS = 30 * 1000;
-let cache: {key: string; expiresAt: number; data: any[]} | null = null;
+let cache: {key: string; expiresAt: number; data: Record<string, any>} | null = null;
 const STREAM_PROBE_TIMEOUT_MS = 3500;
 const MAX_PROBE_CANDIDATES = 120;
 
@@ -58,6 +58,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const limit = Math.min(Math.max(Number(req.query?.limit) || 120, 40), 250);
+  const mode = typeof req.query?.mode === 'string' ? req.query.mode : 'both';
   const country = typeof req.query?.country === 'string' ? req.query.country : '';
   const language = typeof req.query?.language === 'string' ? req.query.language : '';
   const tag = typeof req.query?.tag === 'string' ? req.query.tag : '';
@@ -66,10 +67,10 @@ export default async function handler(req: any, res: any) {
       ? Number(req.query.offset)
       : Math.floor(Date.now() / 60_000) % 5000;
 
-  const cacheKey = JSON.stringify({limit, country, language, tag, offset});
+  const cacheKey = JSON.stringify({limit, mode, country, language, tag, offset});
   const now = Date.now();
   if (cache && cache.key === cacheKey && cache.expiresAt > now) {
-    return res.status(200).json({data: cache.data, cached: true});
+    return res.status(200).json({...cache.data, cached: true});
   }
 
   try {
@@ -116,38 +117,65 @@ export default async function handler(req: any, res: any) {
     const merged = [...rawA, ...rawB, ...rawC];
     const seen = new Set<string>();
 
-    const candidates = merged
+    const deduped = merged
       .filter((item: any) => item?.name && (item?.url_resolved || item?.url))
-      .filter((item: any) => Number(item?.lastcheckok) === 1)
       .filter((item: any) => Number.isFinite(Number(item?.longitude)) && Number.isFinite(Number(item?.latitude)))
-      .filter((item: any) => Number(item?.bitrate || 0) >= 64)
       .filter((item: any) => {
         const key = String(item.stationuuid || item.url_resolved || item.url);
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
-      })
+      });
+
+    const strictCandidates = deduped
+      .filter((item: any) => Number(item?.lastcheckok) === 1)
+      .filter((item: any) => Number(item?.bitrate || 0) >= 64)
       .slice(0, Math.min(limit * 2, MAX_PROBE_CANDIDATES));
 
     const probeResults = await Promise.all(
-      candidates.map(async (item: any) => ({
+      strictCandidates.map(async (item: any) => ({
         item,
         ok: await probeStream(item.url_resolved || item.url),
       })),
     );
 
-    const filtered = probeResults
+    const strictStations = probeResults
       .filter((entry) => entry.ok)
       .slice(0, limit)
       .map((entry, index) => mapStation(entry.item, index));
 
+    const strictIds = new Set(strictStations.map((station) => station.id));
+
+    const extendedStations = deduped
+      .filter((item: any) => Number(item?.bitrate || 0) >= 24)
+      .slice(0, Math.min(limit * 3, 400))
+      .map((item, index) => {
+        const station = mapStation(item, index);
+        return {
+          ...station,
+          isPlayable: strictIds.has(station.id),
+        };
+      });
+
+    const data =
+      mode === 'strict' ? strictStations : mode === 'extended' ? extendedStations : strictStations;
+
     cache = {
       key: cacheKey,
-      data: filtered,
+      data: {
+        data,
+        strict: strictStations,
+        extended: extendedStations,
+      },
       expiresAt: now + CACHE_TTL_MS,
     };
 
-    return res.status(200).json({data: filtered, cached: false});
+    return res.status(200).json({
+      data,
+      strict: strictStations,
+      extended: extendedStations,
+      cached: false,
+    });
   } catch (_error) {
     return res.status(500).json({error: 'Unexpected server error'});
   }

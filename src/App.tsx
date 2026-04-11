@@ -70,16 +70,29 @@ export default function App() {
   const [autoplaySignal, setAutoplaySignal] = useState(0);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [recentStationIds, setRecentStationIds] = useState<string[]>([]);
+  const [strictStationIds, setStrictStationIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const loadStations = async () => {
       try {
         const response = await fetch('/api/stations');
         const payload = await response.json();
-        if (!response.ok || !Array.isArray(payload?.data) || payload.data.length === 0) {
+        if (!response.ok) {
           return;
         }
-        setStations(payload.data);
+        const strictList = Array.isArray(payload?.strict) ? payload.strict : [];
+        const extendedList = Array.isArray(payload?.extended) ? payload.extended : [];
+        const baseList = extendedList.length > 0 ? extendedList : Array.isArray(payload?.data) ? payload.data : [];
+        if (baseList.length === 0) return;
+
+        const strictIds = new Set<string>(strictList.map((station: Station) => station.id));
+        setStrictStationIds(strictIds);
+        setStations(
+          baseList.map((station: Station) => ({
+            ...station,
+            isPlayable: strictIds.has(station.id),
+          })),
+        );
       } catch (_error) {
         // Keep local fallback stations if API fails.
       }
@@ -91,7 +104,7 @@ export default function App() {
   }, []);
 
   const handleSelectStation = (station: Station) => {
-    if (!station.isPlayable) return;
+    if (!strictStationIds.has(station.id) && strictStationIds.size > 0) return;
     setSelectedStation(station);
     setPlaybackError(null);
     setAutoplaySignal((prev) => prev + 1);
@@ -153,7 +166,7 @@ export default function App() {
   };
 
   const handleRandomStationPlay = () => {
-    const playableStations = stations.filter((station) => station.isPlayable);
+    const playableStations = stations.filter((station) => strictStationIds.has(station.id) || station.isPlayable);
     if (playableStations.length === 0) return;
     const pool = playableStations.filter((station) => !recentStationIds.includes(station.id));
     const candidates = pool.length > 0 ? pool : playableStations;
@@ -164,7 +177,9 @@ export default function App() {
   };
 
   const handlePlaybackError = (failedStation: Station) => {
-    const fallback = stations.find((station) => station.isPlayable && station.id !== failedStation.id);
+    const fallback = stations.find(
+      (station) => station.id !== failedStation.id && (strictStationIds.has(station.id) || station.isPlayable),
+    );
     if (fallback) {
       setSelectedStation(fallback);
       setAutoplaySignal((prev) => prev + 1);

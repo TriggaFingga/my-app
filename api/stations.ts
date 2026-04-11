@@ -1,5 +1,7 @@
-const CACHE_TTL_MS = 60 * 1000;
+const CACHE_TTL_MS = 30 * 1000;
 let cache: {key: string; expiresAt: number; data: any[]} | null = null;
+const STREAM_PROBE_TIMEOUT_MS = 3500;
+const MAX_PROBE_CANDIDATES = 120;
 
 function mapStation(item: any, index: number) {
   return {
@@ -15,6 +17,38 @@ function mapStation(item: any, index: number) {
     timezone: 'UTC',
     broadcastWindow: {start: '00:00', end: '23:59'},
   };
+}
+
+async function probeStream(url: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), STREAM_PROBE_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Range: 'bytes=0-512',
+        'User-Agent': 'world-radio-slices/1.0',
+      },
+      signal: controller.signal,
+      redirect: 'follow',
+    });
+
+    if (!response.ok) return false;
+
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('audio') || contentType.includes('ogg') || contentType.includes('mpegurl')) {
+      return true;
+    }
+
+    // Some streams omit content-type; treat 2xx with body bytes as playable.
+    const chunk = await response.arrayBuffer();
+    return chunk.byteLength > 0;
+  } catch (_error) {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export default async function handler(req: any, res: any) {
@@ -82,7 +116,7 @@ export default async function handler(req: any, res: any) {
     const merged = [...rawA, ...rawB, ...rawC];
     const seen = new Set<string>();
 
-    const filtered = merged
+    const candidates = merged
       .filter((item: any) => item?.name && (item?.url_resolved || item?.url))
       .filter((item: any) => Number(item?.lastcheckok) === 1)
       .filter((item: any) => Number.isFinite(Number(item?.longitude)) && Number.isFinite(Number(item?.latitude)))
@@ -93,8 +127,19 @@ export default async function handler(req: any, res: any) {
         seen.add(key);
         return true;
       })
+      .slice(0, Math.min(limit * 2, MAX_PROBE_CANDIDATES));
+
+    const probeResults = await Promise.all(
+      candidates.map(async (item: any) => ({
+        item,
+        ok: await probeStream(item.url_resolved || item.url),
+      })),
+    );
+
+    const filtered = probeResults
+      .filter((entry) => entry.ok)
       .slice(0, limit)
-      .map(mapStation);
+      .map((entry, index) => mapStation(entry.item, index));
 
     cache = {
       key: cacheKey,

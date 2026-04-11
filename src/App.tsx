@@ -71,7 +71,7 @@ export default function App() {
     };
 
     loadStations();
-    const timer = setInterval(loadStations, 60_000);
+    const timer = setInterval(loadStations, 30_000);
     return () => clearInterval(timer);
   }, []);
 

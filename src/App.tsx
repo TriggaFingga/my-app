@@ -168,26 +168,30 @@ export default function App() {
       </div>
 
       {/* Header */}
-      <header className="relative z-50 px-10 py-8 flex items-center justify-between">
-        <div className="flex items-center gap-5">
+      <header className="relative z-50 px-4 sm:px-6 lg:px-10 py-5 sm:py-6 lg:py-8 flex items-start sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-5 min-w-0">
           <div className="w-12 h-12 bg-white text-black rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(255,255,255,0.15)]">
             <Radio size={24} />
           </div>
-          <div className="space-y-0.5">
-            <h1 className="text-2xl font-light tracking-tight">World Radio <span className="text-orange-500 font-medium">Slices</span></h1>
+          <div className="space-y-0.5 min-w-0">
+            <h1 className="text-lg sm:text-xl lg:text-2xl font-light tracking-tight leading-tight">
+              World Radio <span className="text-orange-500 font-medium">Slices</span>
+            </h1>
             <div className="flex items-center gap-2">
               <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-              <p className="text-[9px] font-mono uppercase tracking-[0.4em] text-white/20">Global Frequency Explorer // v1.2.0</p>
+              <p className="text-[8px] sm:text-[9px] font-mono uppercase tracking-[0.25em] sm:tracking-[0.4em] text-white/20 truncate">
+                Global Frequency Explorer // v1.2.0
+              </p>
             </div>
           </div>
           <button
             onClick={handleRandomStationPlay}
-            className="ml-2 h-10 px-4 rounded-full bg-white/[0.04] border border-white/10 hover:bg-white/[0.12] transition-all flex items-center gap-2"
+            className="ml-1 sm:ml-2 h-9 sm:h-10 px-2 sm:px-4 rounded-full bg-white/[0.04] border border-white/10 hover:bg-white/[0.12] transition-all flex items-center gap-1.5 sm:gap-2 shrink-0"
             title="隨機播放全球電台"
           >
-            <Globe size={14} className="text-orange-400" />
-            <Shuffle size={13} className="text-white/70" />
-            <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">Random Play</span>
+            <Globe size={13} className="text-orange-400" />
+            <Shuffle size={12} className="text-white/70" />
+            <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">Random Play</span>
           </button>
         </div>
 
@@ -225,7 +229,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 px-10 pb-10 flex flex-col lg:flex-row gap-10 overflow-hidden">
+      <main className="relative z-10 flex-1 px-4 sm:px-6 lg:px-10 pb-4 sm:pb-6 lg:pb-10 flex flex-col lg:flex-row gap-4 sm:gap-6 lg:gap-10 overflow-hidden">
         {/* Map Section */}
         <section className="flex-[1.4] h-full min-h-[450px] lg:min-h-0">
           <WorldMap 
@@ -236,13 +240,13 @@ export default function App() {
         </section>
 
         {/* Player Section */}
-        <section className="flex-1 h-full min-h-[500px] lg:min-h-0 flex flex-col gap-6">
+        <section className="flex-1 h-full min-h-[500px] lg:min-h-0 flex flex-col gap-4 sm:gap-6">
           <Player
             station={selectedStation}
             autoplaySignal={autoplaySignal}
             onPlaybackError={handlePlaybackError}
           />
-          <div className="p-5 bg-white/[0.03] border border-white/5 rounded-3xl">
+          <div className="p-4 sm:p-5 bg-white/[0.03] border border-white/5 rounded-2xl sm:rounded-3xl">
             <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-white/30 mb-3">Notion Search</div>
             {searchError ? (
               <p className="text-xs text-red-400">{searchError}</p>
@@ -253,7 +257,7 @@ export default function App() {
             ) : (
               <ul className="space-y-2">
                 {searchResults.map((item, index) => (
-                  <li key={item.id || index} className="text-xs text-white/70 truncate">
+                  <li key={item.id || index} className="text-xs text-white/70 break-all">
                     {item.object} · {item.id}
                   </li>
                 ))}
@@ -261,12 +265,12 @@ export default function App() {
             )}
           </div>
 
-          <div className="p-5 bg-white/[0.03] border border-white/5 rounded-3xl">
+          <div className="p-4 sm:p-5 bg-white/[0.03] border border-white/5 rounded-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between gap-3 mb-3">
               <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-white/30">On-Air Check</div>
               <button
                 onClick={handleCheckOnAirStations}
-                className="px-4 py-2 text-[10px] font-mono uppercase tracking-[0.25em] rounded-full bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] transition-all"
+                className="px-3 sm:px-4 py-2 text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.25em] rounded-full bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] transition-all"
               >
                 依台灣現在時間檢查
               </button>
@@ -284,7 +288,7 @@ export default function App() {
                   <div
                     key={item.id}
                     className={cn(
-                      'p-3 rounded-2xl border text-xs flex items-center justify-between gap-3',
+                      'p-3 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3',
                       item.isOnAir
                         ? 'bg-orange-500/10 border-orange-500/30 text-white'
                         : 'bg-white/[0.02] border-white/10 text-white/35',
@@ -294,7 +298,7 @@ export default function App() {
                       <p className="font-medium">{item.name}</p>
                       <p className="text-[10px] uppercase tracking-widest">{item.location}</p>
                     </div>
-                    <div className="text-right">
+                    <div className="sm:text-right">
                       <p>台灣：{item.taiwanTime}</p>
                       <p>當地：{item.stationTime}</p>
                       <p className={item.isOnAir ? 'text-green-400' : 'text-white/35'}>

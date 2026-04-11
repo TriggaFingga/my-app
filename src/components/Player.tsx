@@ -48,7 +48,7 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-8 p-10 bg-white/[0.03] backdrop-blur-2xl border border-white/5 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
+    <div className="w-full h-full flex flex-col gap-5 sm:gap-8 p-5 sm:p-8 lg:p-10 bg-white/[0.03] backdrop-blur-2xl border border-white/5 rounded-[1.75rem] sm:rounded-[2.5rem] shadow-2xl relative overflow-hidden">
       {/* Background Glows */}
       <div className="absolute -top-32 -right-32 w-80 h-80 bg-orange-500/[0.07] blur-[120px] rounded-full" />
       <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-blue-500/[0.07] blur-[120px] rounded-full" />
@@ -69,7 +69,7 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
                   <Activity size={14} className={cn(isPlaying && "animate-pulse")} />
                   <span className="text-[9px] font-mono uppercase tracking-[0.4em] font-bold">Signal Active</span>
                 </div>
-                <h2 className="text-5xl font-light tracking-tight text-white leading-tight">{station.name}</h2>
+                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-light tracking-tight text-white leading-tight">{station.name}</h2>
                 <div className="flex items-center gap-2 text-white/30 font-mono text-[10px] uppercase tracking-widest">
                   <MapPin size={12} className="text-white/20" />
                   <span>{station.location} // {station.country}</span>
@@ -112,13 +112,13 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
             onClick={togglePlay}
             disabled={!station}
             className={cn(
-              "w-20 h-20 rounded-full flex items-center justify-center transition-all duration-500",
+              "w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center transition-all duration-500",
               station 
                 ? "bg-white text-black hover:scale-105 active:scale-95 shadow-[0_0_30px_rgba(255,255,255,0.2)]" 
                 : "bg-white/[0.02] text-white/10 cursor-not-allowed border border-white/5"
             )}
           >
-            {isPlaying ? <Pause size={32} fill="currentColor" /> : <Play size={32} fill="currentColor" className="ml-1" />}
+            {isPlaying ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" className="ml-1" />}
           </button>
 
           <div className="flex-1 space-y-3">

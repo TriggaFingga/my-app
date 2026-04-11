@@ -123,7 +123,7 @@ export default function WorldMap({ stations, onSelectStation, selectedStationId 
 
   return (
     <div 
-      className={`w-full h-full bg-[#080808] rounded-[2.5rem] overflow-hidden relative border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] flex items-center justify-center select-none touch-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+      className={`w-full h-full bg-[#080808] rounded-[1.75rem] sm:rounded-[2.5rem] overflow-hidden relative border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] flex items-center justify-center select-none touch-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
       onMouseDown={handleMouseDown}
@@ -133,7 +133,7 @@ export default function WorldMap({ stations, onSelectStation, selectedStationId 
       <div className="absolute w-[520px] h-[520px] rounded-full bg-blue-500/5 blur-[80px] pointer-events-none" />
       <div className="absolute w-[500px] h-[500px] rounded-full border border-white/5 pointer-events-none" />
 
-      <div className="w-full aspect-square max-w-[580px] pointer-events-none relative z-10">
+      <div className="w-full aspect-square max-w-[520px] sm:max-w-[580px] pointer-events-none relative z-10">
         <ComposableMap
           projection="geoOrthographic"
           projectionConfig={{

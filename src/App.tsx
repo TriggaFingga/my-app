@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import WorldMap from './components/WorldMap';
 import Player from './components/Player';
 import { Station } from './types';
@@ -44,6 +44,7 @@ function isWithinWindow(current: string, start: string, end: string): boolean {
 
 export default function App() {
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
+  const [stations, setStations] = useState<Station[]>(STATIONS);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -52,6 +53,23 @@ export default function App() {
   const [stationChecks, setStationChecks] = useState<StationCheck[]>([]);
   const [checkTimestamp, setCheckTimestamp] = useState<string>('');
   const [autoplaySignal, setAutoplaySignal] = useState(0);
+
+  useEffect(() => {
+    const loadStations = async () => {
+      try {
+        const response = await fetch('/api/stations');
+        const payload = await response.json();
+        if (!response.ok || !Array.isArray(payload?.data) || payload.data.length === 0) {
+          return;
+        }
+        setStations(payload.data);
+      } catch (_error) {
+        // Keep local fallback stations if API fails.
+      }
+    };
+
+    loadStations();
+  }, []);
 
   const handleNotionSearch = async () => {
     const query = searchQuery.trim();
@@ -86,7 +104,7 @@ export default function App() {
     const now = new Date();
     const taiwanNow = formatTime(now, 'Asia/Taipei');
 
-    const checks = STATIONS.map((station) => {
+    const checks = stations.map((station) => {
       const stationNow = formatTime(now, station.timezone);
       const onAir = isWithinWindow(
         stationNow,
@@ -109,8 +127,9 @@ export default function App() {
   };
 
   const handleRandomStationPlay = () => {
-    const index = Math.floor(Math.random() * STATIONS.length);
-    const randomStation = STATIONS[index];
+    if (stations.length === 0) return;
+    const index = Math.floor(Math.random() * stations.length);
+    const randomStation = stations[index];
     setSelectedStation(randomStation);
     setAutoplaySignal((prev) => prev + 1);
   };
@@ -186,6 +205,7 @@ export default function App() {
         {/* Map Section */}
         <section className="flex-[1.4] h-full min-h-[450px] lg:min-h-0">
           <WorldMap 
+            stations={stations}
             onSelectStation={setSelectedStation} 
             selectedStationId={selectedStation?.id} 
           />
@@ -283,7 +303,7 @@ export default function App() {
               <div className="space-y-6">
                 <h3 className="text-[10px] font-mono uppercase tracking-[0.5em] text-white/20 font-bold">Featured Nodes</h3>
                 <div className="grid grid-cols-1 gap-4">
-                  {STATIONS.slice(0, 3).map(station => (
+                  {stations.slice(0, 3).map(station => (
                     <button
                       key={station.id}
                       onClick={() => {

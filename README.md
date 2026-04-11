@@ -22,6 +22,7 @@ View your app in AI Studio: https://ai.studio/apps/e5860361-7bb7-4d8d-a587-55a15
 ## Minimal API endpoints
 
 - `GET /api/health`: basic liveness check
+- `GET /api/stations`: fetches more world stations from Radio Browser with server-side cache
 - `POST /api/notion/search`: proxy to Notion Search API with optional body:
   - `query` (string)
   - `page_size` (integer, defaults to 10, max 20)

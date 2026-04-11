@@ -6,7 +6,6 @@ import {
   Marker,
   Graticule,
 } from 'react-simple-maps';
-import { STATIONS } from '../data/stations';
 import { Station } from '../types';
 import { motion } from 'motion/react';
 import { geoOrthographic, geoPath } from 'd3-geo';
@@ -14,11 +13,12 @@ import { geoOrthographic, geoPath } from 'd3-geo';
 const geoUrl = "https://raw.githubusercontent.com/lotusms/world-map-data/main/world.json";
 
 interface WorldMapProps {
+  stations: Station[];
   onSelectStation: (station: Station) => void;
   selectedStationId?: string;
 }
 
-export default function WorldMap({ onSelectStation, selectedStationId }: WorldMapProps) {
+export default function WorldMap({ stations, onSelectStation, selectedStationId }: WorldMapProps) {
   const [rotation, setRotation] = useState([0, -20, 0]);
   const [isDragging, setIsDragging] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
@@ -177,7 +177,7 @@ export default function WorldMap({ onSelectStation, selectedStationId }: WorldMa
             </radialGradient>
           </defs>
 
-          {STATIONS.map((station) => {
+          {stations.map((station) => {
             if (!isVisible(station.coordinates)) return null;
             
             return (

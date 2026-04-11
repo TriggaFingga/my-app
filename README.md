@@ -15,6 +15,13 @@ View your app in AI Studio: https://ai.studio/apps/e5860361-7bb7-4d8d-a587-55a15
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Set the `NOTION_API_KEY` in your Vercel environment (or local server env) for `/api/notion/search`
 3. Run the app:
    `npm run dev`
+
+## Minimal API endpoints
+
+- `GET /api/health`: basic liveness check
+- `POST /api/notion/search`: proxy to Notion Search API with optional body:
+  - `query` (string)
+  - `page_size` (integer, defaults to 10, max 20)

@@ -7,4 +7,9 @@ export interface Station {
   streamUrl: string;
   genre: string;
   description?: string;
+  timezone: string;
+  broadcastWindow: {
+    start: string; // HH:mm (station local time)
+    end: string; // HH:mm (station local time)
+  };
 }

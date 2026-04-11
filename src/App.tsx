@@ -7,9 +7,105 @@ import { Radio, Search, Menu, X, Globe } from 'lucide-react';
 import { cn } from './lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 
+type StationCheck = {
+  id: string;
+  name: string;
+  location: string;
+  isOnAir: boolean;
+  stationTime: string;
+  taiwanTime: string;
+};
+
+function toMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+function formatTime(date: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('zh-TW', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+function isWithinWindow(current: string, start: string, end: string): boolean {
+  const currentMinutes = toMinutes(current);
+  const startMinutes = toMinutes(start);
+  const endMinutes = toMinutes(end);
+
+  if (startMinutes <= endMinutes) {
+    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+  }
+
+  return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+}
+
 export default function App() {
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [stationChecks, setStationChecks] = useState<StationCheck[]>([]);
+  const [checkTimestamp, setCheckTimestamp] = useState<string>('');
+
+  const handleNotionSearch = async () => {
+    const query = searchQuery.trim();
+    if (!query) return;
+
+    setIsSearching(true);
+    setSearchError(null);
+    try {
+      const response = await fetch('/api/notion/search', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({query, page_size: 5}),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        setSearchResults([]);
+        setSearchError(payload?.error || 'Search failed');
+        return;
+      }
+
+      const results = Array.isArray(payload?.data?.results) ? payload.data.results : [];
+      setSearchResults(results);
+    } catch (_error) {
+      setSearchResults([]);
+      setSearchError('Search failed');
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleCheckOnAirStations = () => {
+    const now = new Date();
+    const taiwanNow = formatTime(now, 'Asia/Taipei');
+
+    const checks = STATIONS.map((station) => {
+      const stationNow = formatTime(now, station.timezone);
+      const onAir = isWithinWindow(
+        stationNow,
+        station.broadcastWindow.start,
+        station.broadcastWindow.end,
+      );
+
+      return {
+        id: station.id,
+        name: station.name,
+        location: station.location,
+        isOnAir: onAir,
+        stationTime: stationNow,
+        taiwanTime: taiwanNow,
+      };
+    });
+
+    setCheckTimestamp(taiwanNow);
+    setStationChecks(checks);
+  };
 
   return (
     <div className="min-h-screen bg-[#020202] text-white font-sans selection:bg-orange-500/30 overflow-hidden flex flex-col">
@@ -40,9 +136,24 @@ export default function App() {
           <a href="#" className="hover:text-white transition-all duration-300">Stations</a>
           <a href="#" className="hover:text-white transition-all duration-300">Archive</a>
           <div className="w-px h-4 bg-white/10 mx-2" />
-          <button className="w-10 h-10 rounded-full bg-white/[0.03] border border-white/5 flex items-center justify-center hover:bg-white/10 transition-all duration-300">
-            <Search size={16} className="text-white/40" />
-          </button>
+          <div className="flex items-center gap-2">
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleNotionSearch();
+              }}
+              placeholder="Notion search"
+              className="w-44 h-10 px-3 rounded-full bg-white/[0.03] border border-white/5 text-[11px] normal-case tracking-normal text-white/80 placeholder:text-white/30 outline-none"
+            />
+            <button
+              onClick={handleNotionSearch}
+              disabled={isSearching}
+              className="w-10 h-10 rounded-full bg-white/[0.03] border border-white/5 flex items-center justify-center hover:bg-white/10 transition-all duration-300 disabled:opacity-60"
+            >
+              <Search size={16} className="text-white/40" />
+            </button>
+          </div>
         </nav>
 
         <button 
@@ -64,8 +175,72 @@ export default function App() {
         </section>
 
         {/* Player Section */}
-        <section className="flex-1 h-full min-h-[500px] lg:min-h-0">
+        <section className="flex-1 h-full min-h-[500px] lg:min-h-0 flex flex-col gap-6">
           <Player station={selectedStation} />
+          <div className="p-5 bg-white/[0.03] border border-white/5 rounded-3xl">
+            <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-white/30 mb-3">Notion Search</div>
+            {searchError ? (
+              <p className="text-xs text-red-400">{searchError}</p>
+            ) : isSearching ? (
+              <p className="text-xs text-white/40">Searching...</p>
+            ) : searchResults.length === 0 ? (
+              <p className="text-xs text-white/40">No results yet. Use the search box above.</p>
+            ) : (
+              <ul className="space-y-2">
+                {searchResults.map((item, index) => (
+                  <li key={item.id || index} className="text-xs text-white/70 truncate">
+                    {item.object} · {item.id}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="p-5 bg-white/[0.03] border border-white/5 rounded-3xl">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-white/30">On-Air Check</div>
+              <button
+                onClick={handleCheckOnAirStations}
+                className="px-4 py-2 text-[10px] font-mono uppercase tracking-[0.25em] rounded-full bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] transition-all"
+              >
+                依台灣現在時間檢查
+              </button>
+            </div>
+            {checkTimestamp ? (
+              <p className="text-xs text-white/40 mb-3">台灣現在時間：{checkTimestamp}</p>
+            ) : (
+              <p className="text-xs text-white/40 mb-3">按下按鈕後，會核對台灣時間與各地電台時間。</p>
+            )}
+            <div className="space-y-2">
+              {stationChecks.length === 0 ? (
+                <p className="text-xs text-white/40">尚未檢查。</p>
+              ) : (
+                stationChecks.map((item) => (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      'p-3 rounded-2xl border text-xs flex items-center justify-between gap-3',
+                      item.isOnAir
+                        ? 'bg-orange-500/10 border-orange-500/30 text-white'
+                        : 'bg-white/[0.02] border-white/10 text-white/35',
+                    )}
+                  >
+                    <div>
+                      <p className="font-medium">{item.name}</p>
+                      <p className="text-[10px] uppercase tracking-widest">{item.location}</p>
+                    </div>
+                    <div className="text-right">
+                      <p>台灣：{item.taiwanTime}</p>
+                      <p>當地：{item.stationTime}</p>
+                      <p className={item.isOnAir ? 'text-green-400' : 'text-white/35'}>
+                        {item.isOnAir ? '播放中' : '未播放'}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </section>
       </main>
 

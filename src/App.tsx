@@ -42,6 +42,21 @@ function isWithinWindow(current: string, start: string, end: string): boolean {
   return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
 }
 
+function getStationLiveStatus(station: Station) {
+  const now = new Date();
+  const stationNow = formatTime(now, station.timezone);
+  const withinSchedule = isWithinWindow(
+    stationNow,
+    station.broadcastWindow.start,
+    station.broadcastWindow.end,
+  );
+
+  return {
+    stationNow,
+    isLive: station.isPlayable && withinSchedule,
+  };
+}
+
 export default function App() {
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [stations, setStations] = useState<Station[]>(STATIONS);
@@ -354,6 +369,9 @@ export default function App() {
                 <h3 className="text-[10px] font-mono uppercase tracking-[0.5em] text-white/20 font-bold">Featured Nodes</h3>
                 <div className="grid grid-cols-1 gap-4">
                   {stations.filter((station) => station.isPlayable).slice(0, 3).map(station => (
+                    (() => {
+                      const status = getStationLiveStatus(station);
+                      return (
                     <button
                       key={station.id}
                       onClick={() => {
@@ -365,11 +383,31 @@ export default function App() {
                       <div className="flex items-center justify-between">
                         <div>
                           <div className="text-lg font-medium group-hover:text-orange-500 transition-colors">{station.name}</div>
-                          <div className="text-[10px] text-white/20 font-mono uppercase tracking-widest mt-1">{station.location}</div>
+                          <div className="text-[10px] text-white/20 font-mono uppercase tracking-widest mt-1">
+                            {station.location} // {station.country}
+                          </div>
+                          <div className="mt-3 flex items-center gap-2 text-[10px]">
+                            <span
+                              className={cn(
+                                'px-2 py-1 rounded-full border font-mono uppercase tracking-widest',
+                                status.isLive
+                                  ? 'border-green-400/40 text-green-300 bg-green-500/10'
+                                  : 'border-white/20 text-white/40 bg-white/5',
+                              )}
+                            >
+                              {status.isLive ? 'Live Now' : 'Offline'}
+                            </span>
+                            <span className="text-white/35 font-mono">Local {status.stationNow}</span>
+                          </div>
+                          <div className="text-[10px] text-white/35 font-mono uppercase tracking-widest mt-2">
+                            Genre: {station.genre || 'Mixed'}
+                          </div>
                         </div>
                         <Globe size={20} className="text-white/10 group-hover:text-orange-500/50 transition-all" />
                       </div>
                     </button>
+                      );
+                    })()
                   ))}
                 </div>
               </div>

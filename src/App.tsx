@@ -71,11 +71,12 @@ export default function App() {
   const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [recentStationIds, setRecentStationIds] = useState<string[]>([]);
   const [strictStationIds, setStrictStationIds] = useState<Set<string>>(new Set());
+  const [failedStationUntil, setFailedStationUntil] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const loadStations = async () => {
       try {
-        const response = await fetch('/api/stations');
+        const response = await fetch('/api/stations?mode=both&limit=180');
         const payload = await response.json();
         if (!response.ok) {
           return;
@@ -105,9 +106,24 @@ export default function App() {
 
   const handleSelectStation = (station: Station) => {
     if (!strictStationIds.has(station.id) && strictStationIds.size > 0) return;
+    const cooldownUntil = failedStationUntil[station.id] || 0;
+    if (cooldownUntil > Date.now()) {
+      setPlaybackError(`"${station.name}" is temporarily skipped due to recent playback failures.`);
+      return;
+    }
     setSelectedStation(station);
     setPlaybackError(null);
     setAutoplaySignal((prev) => prev + 1);
+  };
+
+  const getStablePlayablePool = (excludeIds: string[] = []) => {
+    const now = Date.now();
+    return stations.filter((station) => {
+      const inStrict = strictStationIds.has(station.id) || station.isPlayable;
+      const notExcluded = !excludeIds.includes(station.id);
+      const notInCooldown = (failedStationUntil[station.id] || 0) <= now;
+      return inStrict && notExcluded && notInCooldown;
+    });
   };
 
   const handleNotionSearch = async () => {
@@ -166,7 +182,7 @@ export default function App() {
   };
 
   const handleRandomStationPlay = () => {
-    const playableStations = stations.filter((station) => strictStationIds.has(station.id) || station.isPlayable);
+    const playableStations = getStablePlayablePool();
     if (playableStations.length === 0) return;
     const pool = playableStations.filter((station) => !recentStationIds.includes(station.id));
     const candidates = pool.length > 0 ? pool : playableStations;
@@ -177,9 +193,16 @@ export default function App() {
   };
 
   const handlePlaybackError = (failedStation: Station) => {
-    const fallback = stations.find(
-      (station) => station.id !== failedStation.id && (strictStationIds.has(station.id) || station.isPlayable),
-    );
+    const cooldownUntil = Date.now() + 5 * 60 * 1000;
+    setFailedStationUntil((prev) => ({
+      ...prev,
+      [failedStation.id]: cooldownUntil,
+    }));
+
+    const fallbackPool = getStablePlayablePool([failedStation.id]);
+    const fallback = fallbackPool.length > 0
+      ? fallbackPool[Math.floor(Math.random() * fallbackPool.length)]
+      : null;
     if (fallback) {
       setSelectedStation(fallback);
       setAutoplaySignal((prev) => prev + 1);

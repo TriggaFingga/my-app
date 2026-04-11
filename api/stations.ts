@@ -1,7 +1,7 @@
 const CACHE_TTL_MS = 30 * 1000;
 let cache: {key: string; expiresAt: number; data: Record<string, any>} | null = null;
-const STREAM_PROBE_TIMEOUT_MS = 3500;
-const MAX_PROBE_CANDIDATES = 120;
+const STREAM_PROBE_TIMEOUT_MS = 5000;
+const MAX_PROBE_CANDIDATES = 300;
 
 function mapStation(item: any, index: number) {
   return {
@@ -130,7 +130,7 @@ export default async function handler(req: any, res: any) {
     const strictCandidates = deduped
       .filter((item: any) => Number(item?.lastcheckok) === 1)
       .filter((item: any) => Number(item?.bitrate || 0) >= 64)
-      .slice(0, Math.min(limit * 2, MAX_PROBE_CANDIDATES));
+      .slice(0, Math.min(limit * 3, MAX_PROBE_CANDIDATES));
 
     const probeResults = await Promise.all(
       strictCandidates.map(async (item: any) => ({

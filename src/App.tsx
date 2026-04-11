@@ -3,9 +3,8 @@ import WorldMap from './components/WorldMap';
 import Player from './components/Player';
 import { Station } from './types';
 import { STATIONS } from './data/stations';
-import { Radio, Search, Menu, X, Globe, Shuffle } from 'lucide-react';
+import { Radio, Search, Globe, Shuffle } from 'lucide-react';
 import { cn } from './lib/utils';
-import { motion, AnimatePresence } from 'motion/react';
 
 type StationCheck = {
   id: string;
@@ -42,25 +41,9 @@ function isWithinWindow(current: string, start: string, end: string): boolean {
   return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
 }
 
-function getStationLiveStatus(station: Station) {
-  const now = new Date();
-  const stationNow = formatTime(now, station.timezone);
-  const withinSchedule = isWithinWindow(
-    stationNow,
-    station.broadcastWindow.start,
-    station.broadcastWindow.end,
-  );
-
-  return {
-    stationNow,
-    isLive: station.isPlayable && withinSchedule,
-  };
-}
-
 export default function App() {
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [stations, setStations] = useState<Station[]>(STATIONS);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -312,12 +295,6 @@ export default function App() {
           </div>
         </nav>
 
-        <button 
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="lg:hidden w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-center hover:bg-white/10 transition-all"
-        >
-          {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
       </header>
 
       {/* Main Content */}
@@ -415,97 +392,14 @@ export default function App() {
         </section>
       </main>
 
-      {!isSidebarOpen && (
-        <button
-          onClick={handleRandomStationPlay}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] lg:hidden h-12 px-6 rounded-full bg-orange-500 text-black border border-orange-300/70 shadow-[0_0_30px_rgba(255,120,40,0.5)] flex items-center gap-2 font-semibold"
-        >
-          <Globe size={16} />
-          <Shuffle size={16} />
-          <span className="text-[11px] font-mono uppercase tracking-[0.18em]">START RADIO</span>
-        </button>
-      )}
-
-      {/* Mobile/iPad Sidebar Overlay */}
-      <AnimatePresence>
-        {isSidebarOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-2xl lg:hidden"
-          >
-            <div className="p-12 pt-32 space-y-12 max-w-lg mx-auto">
-              <div className="space-y-6">
-                <h3 className="text-[10px] font-mono uppercase tracking-[0.5em] text-white/20 font-bold">Navigation</h3>
-                <button
-                  onClick={() => {
-                    void handleRandomStationPlay();
-                    setIsSidebarOpen(false);
-                  }}
-                  className="w-full mb-4 h-12 rounded-full bg-orange-500 text-black border border-orange-300/70 shadow-[0_0_30px_rgba(255,120,40,0.5)] flex items-center justify-center gap-2 font-semibold"
-                >
-                  <Globe size={16} />
-                  <Shuffle size={16} />
-                  <span className="text-[11px] font-mono uppercase tracking-[0.18em]">START RADIO</span>
-                </button>
-                <div className="flex flex-col gap-8 text-4xl font-light">
-                  <a href="#" onClick={() => setIsSidebarOpen(false)} className="text-orange-500">Explorer</a>
-                  <a href="#" onClick={() => setIsSidebarOpen(false)} className="text-white/40 hover:text-white transition-colors">Stations</a>
-                  <a href="#" onClick={() => setIsSidebarOpen(false)} className="text-white/40 hover:text-white transition-colors">Archive</a>
-                </div>
-              </div>
-              
-              <div className="space-y-6">
-                <h3 className="text-[10px] font-mono uppercase tracking-[0.5em] text-white/20 font-bold">Featured Nodes</h3>
-                <div className="grid grid-cols-1 gap-4">
-                  {stations.slice(0, 3).map(station => (
-                    (() => {
-                      const status = getStationLiveStatus(station);
-                      return (
-                    <button
-                      key={station.id}
-                      onClick={() => {
-                        void handleSelectStation(station);
-                        setIsSidebarOpen(false);
-                      }}
-                      className="p-6 bg-white/[0.03] rounded-[2rem] border border-white/5 text-left hover:bg-white/10 transition-all group"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-lg font-medium group-hover:text-orange-500 transition-colors">{station.name}</div>
-                          <div className="text-[10px] text-white/20 font-mono uppercase tracking-widest mt-1">
-                            {station.location} // {station.country}
-                          </div>
-                          <div className="mt-3 flex items-center gap-2 text-[10px]">
-                            <span
-                              className={cn(
-                                'px-2 py-1 rounded-full border font-mono uppercase tracking-widest',
-                                status.isLive
-                                  ? 'border-green-400/40 text-green-300 bg-green-500/10'
-                                  : 'border-white/20 text-white/40 bg-white/5',
-                              )}
-                            >
-                              {status.isLive ? 'Live Now' : 'Offline'}
-                            </span>
-                            <span className="text-white/35 font-mono">Local {status.stationNow}</span>
-                          </div>
-                          <div className="text-[10px] text-white/35 font-mono uppercase tracking-widest mt-2">
-                            Genre: {station.genre || 'Mixed'}
-                          </div>
-                        </div>
-                        <Globe size={20} className="text-white/10 group-hover:text-orange-500/50 transition-all" />
-                      </div>
-                    </button>
-                      );
-                    })()
-                  ))}
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <button
+        onClick={handleRandomStationPlay}
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] lg:hidden h-12 px-6 rounded-full bg-orange-500 text-black border border-orange-300/70 shadow-[0_0_30px_rgba(255,120,40,0.5)] flex items-center gap-2 font-semibold"
+      >
+        <Globe size={16} />
+        <Shuffle size={16} />
+        <span className="text-[11px] font-mono uppercase tracking-[0.18em]">START RADIO</span>
+      </button>
 
       {/* Decorative Elements */}
       <div className="fixed bottom-10 left-10 hidden xl:flex flex-col gap-6 items-center z-20">

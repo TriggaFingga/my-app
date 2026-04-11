@@ -13,6 +13,7 @@ interface PlayerProps {
 export default function Player({ station, autoplaySignal = 0, onPlaybackError }: PlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.8);
+  const [isMuted, setIsMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -33,8 +34,9 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
+      audioRef.current.muted = isMuted;
     }
-  }, [volume]);
+  }, [volume, isMuted]);
 
   useEffect(() => {
     if (station) {
@@ -45,6 +47,10 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
   const togglePlay = () => {
     if (!station) return;
     setIsPlaying(!isPlaying);
+  };
+
+  const toggleMute = () => {
+    setIsMuted((prev) => !prev);
   };
 
   return (
@@ -124,7 +130,7 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
           <div className="flex-1 space-y-3">
             <div className="flex items-center justify-between text-[9px] font-mono text-white/20 uppercase tracking-[0.3em] font-bold">
               <span>Output Gain</span>
-              <span>{Math.round(volume * 100)}%</span>
+              <span>{isMuted ? 'Muted' : `${Math.round(volume * 100)}%`}</span>
             </div>
             <div className="relative group">
               <input
@@ -133,15 +139,32 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
                 max="1"
                 step="0.01"
                 value={volume}
-                onChange={(e) => setVolume(parseFloat(e.target.value))}
+                onChange={(e) => {
+                  const nextVolume = parseFloat(e.target.value);
+                  setVolume(nextVolume);
+                  if (nextVolume > 0 && isMuted) {
+                    setIsMuted(false);
+                  }
+                }}
                 className="w-full h-1 bg-white/5 rounded-full appearance-none cursor-pointer accent-white hover:accent-orange-500 transition-all"
               />
             </div>
           </div>
 
-          <div className="w-12 h-12 rounded-full bg-white/[0.02] flex items-center justify-center text-white/20 border border-white/5">
+          <button
+            onClick={toggleMute}
+            disabled={!station}
+            className={cn(
+              "w-12 h-12 rounded-full flex items-center justify-center border transition-all",
+              station
+                ? isMuted
+                  ? "bg-orange-500/15 text-orange-300 border-orange-400/50"
+                  : "bg-white/[0.02] text-white/20 border-white/5 hover:bg-white/[0.08]"
+                : "bg-white/[0.02] text-white/10 border-white/5 cursor-not-allowed",
+            )}
+          >
             <Volume2 size={20} />
-          </div>
+          </button>
         </div>
 
         {/* System Status */}

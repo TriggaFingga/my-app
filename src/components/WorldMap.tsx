@@ -11,6 +11,7 @@ import { motion } from 'motion/react';
 import { geoOrthographic, geoPath } from 'd3-geo';
 
 const geoUrl = "https://raw.githubusercontent.com/lotusms/world-map-data/main/world.json";
+const TAIWAN_COORDS: [number, number] = [121.0, 23.7];
 
 interface WorldMapProps {
   stations: Station[];
@@ -121,6 +122,11 @@ export default function WorldMap({ stations, onSelectStation, selectedStationId 
     return path({ type: 'Point', coordinates: coords }) !== null;
   };
 
+  const hasTaiwanStations = stations.some((station) => {
+    const country = station.country.toLowerCase();
+    return country.includes('taiwan') || country.includes('台灣') || country.includes('臺灣');
+  });
+
   return (
     <div 
       className={`w-full h-full bg-[#080808] rounded-[1.75rem] sm:rounded-[2.5rem] overflow-hidden relative border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] flex items-center justify-center select-none touch-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
@@ -176,6 +182,16 @@ export default function WorldMap({ stations, onSelectStation, selectedStationId 
               <stop offset="100%" stopColor="rgba(0,0,0,0.6)" />
             </radialGradient>
           </defs>
+
+          {isVisible(TAIWAN_COORDS) && (
+            <Marker coordinates={TAIWAN_COORDS}>
+              <g className="pointer-events-none">
+                <circle r={hasTaiwanStations ? 13 : 11} fill="none" stroke="rgba(255,78,0,0.75)" strokeWidth={2} className="animate-ping" />
+                <circle r={6} fill="#ff4e00" style={{ filter: 'drop-shadow(0 0 14px #ff4e00)' }} />
+                <circle r={hasTaiwanStations ? 18 : 15} fill="none" stroke="rgba(255,78,0,0.25)" strokeWidth={1.5} />
+              </g>
+            </Marker>
+          )}
 
           {stations.map((station) => {
             if (!isVisible(station.coordinates)) return null;

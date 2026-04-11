@@ -210,12 +210,19 @@ export default function App() {
   };
 
   const handleRandomStationPlay = () => {
-    const playableStations = getStablePlayablePool();
-    if (playableStations.length === 0) return;
-    const pool = playableStations.filter((station) => !recentStationIds.includes(station.id));
-    const candidates = pool.length > 0 ? pool : playableStations;
-    const index = Math.floor(Math.random() * candidates.length);
-    const next = candidates[index];
+    const stablePool = getStablePlayablePool();
+    const extendedPool = stations.filter((station) => !recentStationIds.includes(station.id));
+    const fallbackPool = extendedPool.length > 0 ? extendedPool : stations;
+
+    const pool = stablePool.length > 0 ? stablePool : fallbackPool;
+    if (pool.length === 0) {
+      const localFallback = STATIONS[Math.floor(Math.random() * STATIONS.length)];
+      void handleSelectStation(localFallback);
+      return;
+    }
+
+    const index = Math.floor(Math.random() * pool.length);
+    const next = pool[index];
     setRecentStationIds((prev) => [next.id, ...prev].slice(0, 8));
     void handleSelectStation(next);
   };
@@ -408,14 +415,16 @@ export default function App() {
         </section>
       </main>
 
-      <button
-        onClick={handleRandomStationPlay}
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] lg:hidden h-12 px-6 rounded-full bg-orange-500 text-black border border-orange-300/70 shadow-[0_0_30px_rgba(255,120,40,0.5)] flex items-center gap-2 font-semibold"
-      >
-        <Globe size={16} />
-        <Shuffle size={16} />
-        <span className="text-[11px] font-mono uppercase tracking-[0.18em]">START RADIO</span>
-      </button>
+      {!isSidebarOpen && (
+        <button
+          onClick={handleRandomStationPlay}
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] lg:hidden h-12 px-6 rounded-full bg-orange-500 text-black border border-orange-300/70 shadow-[0_0_30px_rgba(255,120,40,0.5)] flex items-center gap-2 font-semibold"
+        >
+          <Globe size={16} />
+          <Shuffle size={16} />
+          <span className="text-[11px] font-mono uppercase tracking-[0.18em]">START RADIO</span>
+        </button>
+      )}
 
       {/* Mobile/iPad Sidebar Overlay */}
       <AnimatePresence>
@@ -429,6 +438,17 @@ export default function App() {
             <div className="p-12 pt-32 space-y-12 max-w-lg mx-auto">
               <div className="space-y-6">
                 <h3 className="text-[10px] font-mono uppercase tracking-[0.5em] text-white/20 font-bold">Navigation</h3>
+                <button
+                  onClick={() => {
+                    void handleRandomStationPlay();
+                    setIsSidebarOpen(false);
+                  }}
+                  className="w-full mb-4 h-12 rounded-full bg-orange-500 text-black border border-orange-300/70 shadow-[0_0_30px_rgba(255,120,40,0.5)] flex items-center justify-center gap-2 font-semibold"
+                >
+                  <Globe size={16} />
+                  <Shuffle size={16} />
+                  <span className="text-[11px] font-mono uppercase tracking-[0.18em]">START RADIO</span>
+                </button>
                 <div className="flex flex-col gap-8 text-4xl font-light">
                   <a href="#" onClick={() => setIsSidebarOpen(false)} className="text-orange-500">Explorer</a>
                   <a href="#" onClick={() => setIsSidebarOpen(false)} className="text-white/40 hover:text-white transition-colors">Stations</a>
@@ -439,7 +459,7 @@ export default function App() {
               <div className="space-y-6">
                 <h3 className="text-[10px] font-mono uppercase tracking-[0.5em] text-white/20 font-bold">Featured Nodes</h3>
                 <div className="grid grid-cols-1 gap-4">
-                  {stations.filter((station) => station.isPlayable).slice(0, 3).map(station => (
+                  {stations.slice(0, 3).map(station => (
                     (() => {
                       const status = getStationLiveStatus(station);
                       return (

@@ -72,6 +72,7 @@ export default function App() {
   const [recentStationIds, setRecentStationIds] = useState<string[]>([]);
   const [strictStationIds, setStrictStationIds] = useState<Set<string>>(new Set());
   const [failedStationUntil, setFailedStationUntil] = useState<Record<string, number>>({});
+  const [isProbing, setIsProbing] = useState(false);
 
   useEffect(() => {
     const loadStations = async () => {
@@ -104,8 +105,7 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
-  const handleSelectStation = (station: Station) => {
-    if (!strictStationIds.has(station.id) && strictStationIds.size > 0) return;
+  const startPlayback = (station: Station) => {
     const cooldownUntil = failedStationUntil[station.id] || 0;
     if (cooldownUntil > Date.now()) {
       setPlaybackError(`"${station.name}" is temporarily skipped due to recent playback failures.`);
@@ -114,6 +114,34 @@ export default function App() {
     setSelectedStation(station);
     setPlaybackError(null);
     setAutoplaySignal((prev) => prev + 1);
+  };
+
+  const handleSelectStation = async (station: Station) => {
+    const isStrict = strictStationIds.has(station.id) || strictStationIds.size === 0;
+    if (isStrict) {
+      startPlayback(station);
+      return;
+    }
+
+    setIsProbing(true);
+    setPlaybackError(`Checking "${station.name}" stream...`);
+    try {
+      const response = await fetch('/api/stations/probe', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: station.streamUrl}),
+      });
+      const result = await response.json();
+      if (result?.ok) {
+        startPlayback(station);
+      } else {
+        setPlaybackError(`"${station.name}" is currently unavailable.`);
+      }
+    } catch (_error) {
+      setPlaybackError(`"${station.name}" probe failed. Please try another station.`);
+    } finally {
+      setIsProbing(false);
+    }
   };
 
   const getStablePlayablePool = (excludeIds: string[] = []) => {
@@ -189,7 +217,7 @@ export default function App() {
     const index = Math.floor(Math.random() * candidates.length);
     const next = candidates[index];
     setRecentStationIds((prev) => [next.id, ...prev].slice(0, 8));
-    handleSelectStation(next);
+    void handleSelectStation(next);
   };
 
   const handlePlaybackError = (failedStation: Station) => {
@@ -304,7 +332,12 @@ export default function App() {
             onPlaybackError={handlePlaybackError}
           />
           {playbackError && (
-            <div className="px-4 py-3 bg-red-500/10 border border-red-400/30 rounded-2xl text-xs text-red-300">
+            <div className={cn(
+              "px-4 py-3 border rounded-2xl text-xs",
+              isProbing
+                ? "bg-blue-500/10 border-blue-400/30 text-blue-200"
+                : "bg-red-500/10 border-red-400/30 text-red-300",
+            )}>
               {playbackError}
             </div>
           )}
@@ -413,7 +446,7 @@ export default function App() {
                     <button
                       key={station.id}
                       onClick={() => {
-                        handleSelectStation(station);
+                        void handleSelectStation(station);
                         setIsSidebarOpen(false);
                       }}
                       className="p-6 bg-white/[0.03] rounded-[2rem] border border-white/5 text-left hover:bg-white/10 transition-all group"

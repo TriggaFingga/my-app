@@ -28,6 +28,7 @@ View your app in AI Studio: https://ai.studio/apps/e5860361-7bb7-4d8d-a587-55a15
   - response includes:
     - `strict`: high-confidence playable now
     - `extended`: broader discovery pool
+- `POST /api/stations/probe`: quick per-station stream probe (`{ url }`) used before playing extended stations
 - `POST /api/notion/search`: proxy to Notion Search API with optional body:
   - `query` (string)
   - `page_size` (integer, defaults to 10, max 20)

@@ -188,7 +188,6 @@ export default function WorldMap({ stations, onSelectStation, selectedStationId 
                   whileHover={{ scale: 1.3 }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!station.isPlayable) return;
                     onSelectStation(station);
                   }}
                   className="cursor-pointer pointer-events-auto"
@@ -197,7 +196,7 @@ export default function WorldMap({ stations, onSelectStation, selectedStationId 
                     r={5}
                     fill={
                       !station.isPlayable
-                        ? '#6b7280'
+                        ? '#60a5fa'
                         : selectedStationId === station.id
                           ? '#ff4e00'
                           : '#ffffff'
@@ -205,17 +204,17 @@ export default function WorldMap({ stations, onSelectStation, selectedStationId 
                     className={selectedStationId === station.id && station.isPlayable ? "animate-pulse" : ""}
                     style={{
                       filter: !station.isPlayable
-                        ? 'none'
+                        ? 'drop-shadow(0 0 6px rgba(96,165,250,0.65))'
                         : selectedStationId === station.id
                           ? "drop-shadow(0 0 12px #ff4e00)"
                           : "drop-shadow(0 0 8px rgba(255,255,255,0.8))"
                     }}
                   />
-                  {selectedStationId === station.id && station.isPlayable && (
+                  {selectedStationId === station.id && (
                     <circle
                       r={10}
                       fill="none"
-                      stroke="#ff4e00"
+                      stroke={station.isPlayable ? "#ff4e00" : "#60a5fa"}
                       strokeWidth={2}
                       className="animate-ping opacity-60"
                     />

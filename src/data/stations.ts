@@ -9,7 +9,10 @@ export const STATIONS: Station[] = [
     coordinates: [-0.1276, 51.5074],
     streamUrl: 'https://stream.live.vc.bbc.co.uk/bbc_radio_one',
     genre: 'Pop, Rock',
-    description: 'The UK\'s most popular station for new music and entertainment.'
+    description: 'The UK\'s most popular station for new music and entertainment.',
+    isPlayable: true,
+    timezone: 'Europe/London',
+    broadcastWindow: {start: '06:00', end: '23:00'},
   },
   {
     id: '2',
@@ -19,7 +22,10 @@ export const STATIONS: Station[] = [
     coordinates: [-122.3321, 47.6062],
     streamUrl: 'https://kexp-mp3-128.streamguys1.com/kexp128.mp3',
     genre: 'Alternative, Indie',
-    description: 'Where the music matters. Listener-supported radio from Seattle.'
+    description: 'Where the music matters. Listener-supported radio from Seattle.',
+    isPlayable: true,
+    timezone: 'America/Los_Angeles',
+    broadcastWindow: {start: '05:00', end: '22:00'},
   },
   {
     id: '3',
@@ -29,7 +35,10 @@ export const STATIONS: Station[] = [
     coordinates: [2.3522, 48.8566],
     streamUrl: 'https://stream.radiofrance.fr/fip/fip.m3u8?id=radiofrance',
     genre: 'Eclectic, Jazz, World',
-    description: 'The most eclectic radio station in the world.'
+    description: 'The most eclectic radio station in the world.',
+    isPlayable: true,
+    timezone: 'Europe/Paris',
+    broadcastWindow: {start: '06:00', end: '23:30'},
   },
   {
     id: '4',
@@ -39,7 +48,10 @@ export const STATIONS: Station[] = [
     coordinates: [139.6917, 35.6895],
     streamUrl: 'https://j-wave.stream.streamguys1.com/j-wave-mp3', // Note: J-Wave might need a proxy or specific URL, using a placeholder for now
     genre: 'J-Pop, Talk',
-    description: 'Tokyo\'s leading FM radio station.'
+    description: 'Tokyo\'s leading FM radio station.',
+    isPlayable: true,
+    timezone: 'Asia/Tokyo',
+    broadcastWindow: {start: '07:00', end: '23:00'},
   },
   {
     id: '5',
@@ -49,7 +61,10 @@ export const STATIONS: Station[] = [
     coordinates: [-58.3816, -34.6037],
     streamUrl: 'https://stream.radiomitre.com.ar/mitre.mp3',
     genre: 'News, Talk',
-    description: 'One of the most influential radio stations in Argentina.'
+    description: 'One of the most influential radio stations in Argentina.',
+    isPlayable: true,
+    timezone: 'America/Argentina/Buenos_Aires',
+    broadcastWindow: {start: '06:00', end: '21:00'},
   },
   {
     id: '6',
@@ -59,7 +74,10 @@ export const STATIONS: Station[] = [
     coordinates: [151.2093, -33.8688],
     streamUrl: 'https://live-radio01.mediahubaustralia.com/2TJW/mp3/',
     genre: 'Alternative, Youth',
-    description: 'Australia\'s national youth radio station.'
+    description: 'Australia\'s national youth radio station.',
+    isPlayable: true,
+    timezone: 'Australia/Sydney',
+    broadcastWindow: {start: '05:30', end: '23:30'},
   },
   {
     id: '7',
@@ -69,6 +87,9 @@ export const STATIONS: Station[] = [
     coordinates: [9.1900, 45.4642],
     streamUrl: 'https://shoutcast.radio24.it:8000/listen.mp3',
     genre: 'News, Business',
-    description: 'Italy\'s first news and talk radio station.'
+    description: 'Italy\'s first news and talk radio station.',
+    isPlayable: true,
+    timezone: 'Europe/Rome',
+    broadcastWindow: {start: '06:00', end: '22:30'},
   }
 ];

@@ -6,7 +6,6 @@ import {
   Marker,
   Graticule,
 } from 'react-simple-maps';
-import { STATIONS } from '../data/stations';
 import { Station } from '../types';
 import { motion } from 'motion/react';
 import { geoOrthographic, geoPath } from 'd3-geo';
@@ -14,11 +13,12 @@ import { geoOrthographic, geoPath } from 'd3-geo';
 const geoUrl = "https://raw.githubusercontent.com/lotusms/world-map-data/main/world.json";
 
 interface WorldMapProps {
+  stations: Station[];
   onSelectStation: (station: Station) => void;
   selectedStationId?: string;
 }
 
-export default function WorldMap({ onSelectStation, selectedStationId }: WorldMapProps) {
+export default function WorldMap({ stations, onSelectStation, selectedStationId }: WorldMapProps) {
   const [rotation, setRotation] = useState([0, -20, 0]);
   const [isDragging, setIsDragging] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
@@ -177,7 +177,7 @@ export default function WorldMap({ onSelectStation, selectedStationId }: WorldMa
             </radialGradient>
           </defs>
 
-          {STATIONS.map((station) => {
+          {stations.map((station) => {
             if (!isVisible(station.coordinates)) return null;
             
             return (
@@ -188,27 +188,45 @@ export default function WorldMap({ onSelectStation, selectedStationId }: WorldMa
                   whileHover={{ scale: 1.3 }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!station.isPlayable) return;
                     onSelectStation(station);
                   }}
                   className="cursor-pointer pointer-events-auto"
                 >
                   <circle
                     r={5}
-                    fill={selectedStationId === station.id ? "#ff4e00" : "#ffffff"}
-                    className={selectedStationId === station.id ? "animate-pulse" : ""}
+                    fill={
+                      !station.isPlayable
+                        ? '#6b7280'
+                        : selectedStationId === station.id
+                          ? '#ff4e00'
+                          : '#ffffff'
+                    }
+                    className={selectedStationId === station.id && station.isPlayable ? "animate-pulse" : ""}
                     style={{
-                      filter: selectedStationId === station.id 
-                        ? "drop-shadow(0 0 12px #ff4e00)" 
-                        : "drop-shadow(0 0 6px rgba(255,255,255,0.6))"
+                      filter: !station.isPlayable
+                        ? 'none'
+                        : selectedStationId === station.id
+                          ? "drop-shadow(0 0 12px #ff4e00)"
+                          : "drop-shadow(0 0 8px rgba(255,255,255,0.8))"
                     }}
                   />
-                  {selectedStationId === station.id && (
+                  {selectedStationId === station.id && station.isPlayable && (
                     <circle
                       r={10}
                       fill="none"
                       stroke="#ff4e00"
                       strokeWidth={2}
                       className="animate-ping opacity-60"
+                    />
+                  )}
+                  {station.isPlayable && selectedStationId !== station.id && (
+                    <circle
+                      r={8}
+                      fill="none"
+                      stroke="rgba(255,255,255,0.35)"
+                      strokeWidth={1.2}
+                      className="animate-pulse"
                     />
                   )}
                 </motion.g>

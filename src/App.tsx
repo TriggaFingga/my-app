@@ -60,34 +60,14 @@ export default function App() {
   useEffect(() => {
     const loadStations = async () => {
       try {
-        const [globalResponse, taiwanResponse] = await Promise.all([
-          fetch('/api/stations?mode=both&limit=220'),
-          fetch('/api/stations?mode=extended&limit=120&country=Taiwan'),
-        ]);
-
-        const [globalPayload, taiwanPayload] = await Promise.all([
-          globalResponse.json(),
-          taiwanResponse.json(),
-        ]);
-
-        if (!globalResponse.ok) {
+        const response = await fetch('/api/stations?mode=both&limit=220');
+        const payload = await response.json();
+        if (!response.ok) {
           return;
         }
-
-        const strictList = Array.isArray(globalPayload?.strict) ? globalPayload.strict : [];
-        const extendedList = Array.isArray(globalPayload?.extended) ? globalPayload.extended : [];
-        const taiwanList = taiwanResponse.ok && Array.isArray(taiwanPayload?.data) ? taiwanPayload.data : [];
-        const baseGlobalList = extendedList.length > 0
-          ? extendedList
-          : Array.isArray(globalPayload?.data)
-            ? globalPayload.data
-            : [];
-
-        const mergedById = new Map<string, Station>();
-        [...taiwanList, ...baseGlobalList].forEach((station: Station) => {
-          mergedById.set(station.id, station);
-        });
-        const baseList = Array.from(mergedById.values());
+        const strictList = Array.isArray(payload?.strict) ? payload.strict : [];
+        const extendedList = Array.isArray(payload?.extended) ? payload.extended : [];
+        const baseList = extendedList.length > 0 ? extendedList : Array.isArray(payload?.data) ? payload.data : [];
         if (baseList.length === 0) return;
 
         const strictIds = new Set<string>(strictList.map((station: Station) => station.id));

@@ -95,41 +95,26 @@ export default async function handler(req: any, res: any) {
       return q;
     });
 
-    const twQuery = new URLSearchParams(baseQuery);
-    twQuery.set('countrycode', 'TW');
-    twQuery.set('order', 'clickcount');
-    twQuery.set('reverse', 'true');
-    twQuery.set('limit', String(Math.max(40, Math.floor(limit / 2))));
-    twQuery.set('offset', '0');
-
-    const [upstreamA, upstreamB, upstreamC, upstreamTW] = await Promise.all([
+    const [upstreamA, upstreamB, upstreamC] = await Promise.all([
       fetch(`https://de1.api.radio-browser.info/json/stations/search?${queries[0].toString()}`, {method: 'GET'}),
       fetch(`https://de1.api.radio-browser.info/json/stations/search?${queries[1].toString()}`, {method: 'GET'}),
       fetch(`https://de1.api.radio-browser.info/json/stations/search?${queries[2].toString()}`, {method: 'GET'}),
-      fetch(`https://de1.api.radio-browser.info/json/stations/search?${twQuery.toString()}`, {method: 'GET'}),
     ]);
 
-    const [rawA, rawB, rawC, rawTW] = await Promise.all([
-      upstreamA.json(),
-      upstreamB.json(),
-      upstreamC.json(),
-      upstreamTW.json(),
-    ]);
+    const [rawA, rawB, rawC] = await Promise.all([upstreamA.json(), upstreamB.json(), upstreamC.json()]);
 
     if (
       !upstreamA.ok ||
       !upstreamB.ok ||
       !upstreamC.ok ||
-      !upstreamTW.ok ||
       !Array.isArray(rawA) ||
       !Array.isArray(rawB) ||
-      !Array.isArray(rawC) ||
-      !Array.isArray(rawTW)
+      !Array.isArray(rawC)
     ) {
       return res.status(502).json({error: 'Failed to fetch stations'});
     }
 
-    const merged = [...rawTW, ...rawA, ...rawB, ...rawC];
+    const merged = [...rawA, ...rawB, ...rawC];
     const seen = new Set<string>();
 
     const deduped = merged

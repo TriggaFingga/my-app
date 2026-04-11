@@ -54,6 +54,7 @@ export default function App() {
   const [checkTimestamp, setCheckTimestamp] = useState<string>('');
   const [autoplaySignal, setAutoplaySignal] = useState(0);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [recentStationIds, setRecentStationIds] = useState<string[]>([]);
 
   useEffect(() => {
     const loadStations = async () => {
@@ -139,12 +140,24 @@ export default function App() {
   const handleRandomStationPlay = () => {
     const playableStations = stations.filter((station) => station.isPlayable);
     if (playableStations.length === 0) return;
-    const index = Math.floor(Math.random() * playableStations.length);
-    handleSelectStation(playableStations[index]);
+    const pool = playableStations.filter((station) => !recentStationIds.includes(station.id));
+    const candidates = pool.length > 0 ? pool : playableStations;
+    const index = Math.floor(Math.random() * candidates.length);
+    const next = candidates[index];
+    setRecentStationIds((prev) => [next.id, ...prev].slice(0, 8));
+    handleSelectStation(next);
   };
 
   const handlePlaybackError = (failedStation: Station) => {
-    setPlaybackError(`「${failedStation.name}」目前無法播放，請換一台試試。`);
+    const fallback = stations.find((station) => station.isPlayable && station.id !== failedStation.id);
+    if (fallback) {
+      setSelectedStation(fallback);
+      setAutoplaySignal((prev) => prev + 1);
+      setPlaybackError(`"${failedStation.name}" failed. Switched to "${fallback.name}".`);
+      return;
+    }
+
+    setPlaybackError(`"${failedStation.name}" is unavailable right now. Please try again.`);
   };
 
   return (
@@ -176,12 +189,12 @@ export default function App() {
           <button
             onClick={handleRandomStationPlay}
             className="ml-1 sm:ml-2 h-10 sm:h-11 px-3 sm:px-5 rounded-full bg-orange-500 text-black border border-orange-300/60 hover:bg-orange-400 transition-all flex items-center gap-2 shrink-0 shadow-[0_0_24px_rgba(255,120,40,0.45)] font-semibold"
-            title="一鍵啟動隨機全球電台"
+            title="Start random global radio"
           >
             <Globe size={14} className="text-black" />
             <Shuffle size={14} className="text-black/80" />
             <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.15em] text-black/85">
-              一鍵隨機啟動
+              START RADIO
             </span>
           </button>
         </div>
@@ -268,17 +281,17 @@ export default function App() {
                 onClick={handleCheckOnAirStations}
                 className="px-3 sm:px-4 py-2 text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.15em] sm:tracking-[0.25em] rounded-full bg-white/[0.06] border border-white/10 hover:bg-white/[0.12] transition-all"
               >
-                依台灣現在時間檢查
+                CHECK LIVE NOW
               </button>
             </div>
             {checkTimestamp ? (
-              <p className="text-xs text-white/40 mb-3">台灣現在時間：{checkTimestamp}</p>
+              <p className="text-xs text-white/40 mb-3">Taiwan current time: {checkTimestamp}</p>
             ) : (
-              <p className="text-xs text-white/40 mb-3">按下按鈕後，會核對台灣時間與各地電台時間。</p>
+              <p className="text-xs text-white/40 mb-3">Press the button to compare Taiwan and local station time.</p>
             )}
             <div className="space-y-2">
               {stationChecks.length === 0 ? (
-                <p className="text-xs text-white/40">尚未檢查。</p>
+                <p className="text-xs text-white/40">No checks yet.</p>
               ) : (
                 stationChecks.map((item) => (
                   <div
@@ -295,10 +308,10 @@ export default function App() {
                       <p className="text-[10px] uppercase tracking-widest">{item.location}</p>
                     </div>
                     <div className="sm:text-right">
-                      <p>台灣：{item.taiwanTime}</p>
-                      <p>當地：{item.stationTime}</p>
+                      <p>Taiwan: {item.taiwanTime}</p>
+                      <p>Local: {item.stationTime}</p>
                       <p className={item.isOnAir ? 'text-green-400' : 'text-white/35'}>
-                        {item.isOnAir ? '播放中' : '未播放'}
+                        {item.isOnAir ? 'LIVE' : 'OFFLINE'}
                       </p>
                     </div>
                   </div>
@@ -315,7 +328,7 @@ export default function App() {
       >
         <Globe size={16} />
         <Shuffle size={16} />
-        <span className="text-[11px] font-mono uppercase tracking-[0.18em]">一鍵隨機啟動</span>
+        <span className="text-[11px] font-mono uppercase tracking-[0.18em]">START RADIO</span>
       </button>
 
       {/* Mobile/iPad Sidebar Overlay */}

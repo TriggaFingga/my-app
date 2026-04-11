@@ -23,7 +23,7 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({error: 'Method not allowed'});
   }
 
-  const limit = Math.min(Math.max(Number(req.query?.limit) || 80, 20), 200);
+  const limit = Math.min(Math.max(Number(req.query?.limit) || 120, 40), 250);
   const country = typeof req.query?.country === 'string' ? req.query.country : '';
   const language = typeof req.query?.language === 'string' ? req.query.language : '';
   const tag = typeof req.query?.tag === 'string' ? req.query.tag : '';
@@ -39,39 +39,54 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const query = new URLSearchParams({
+    const baseQuery = new URLSearchParams({
       hidebroken: 'true',
       has_geo_info: 'true',
-      order: 'clickcount',
-      reverse: 'true',
       limit: String(limit),
-      offset: String(offset),
     });
-    if (country) query.set('country', country);
-    if (language) query.set('language', language);
-    if (tag) query.set('tag', tag);
+    if (country) baseQuery.set('country', country);
+    if (language) baseQuery.set('language', language);
+    if (tag) baseQuery.set('tag', tag);
 
-    const secondQuery = new URLSearchParams(query);
-    secondQuery.set('offset', String(offset + limit));
+    const queries = [
+      {order: 'clickcount', reverse: 'true', offset},
+      {order: 'votes', reverse: 'true', offset: offset + limit},
+      {order: 'random', reverse: 'false', offset: offset + limit * 2},
+    ].map((item) => {
+      const q = new URLSearchParams(baseQuery);
+      q.set('order', item.order);
+      q.set('reverse', item.reverse);
+      q.set('offset', String(item.offset));
+      return q;
+    });
 
-    const [upstreamA, upstreamB] = await Promise.all([
-      fetch(`https://de1.api.radio-browser.info/json/stations/search?${query.toString()}`, {method: 'GET'}),
-      fetch(`https://de1.api.radio-browser.info/json/stations/search?${secondQuery.toString()}`, {method: 'GET'}),
+    const [upstreamA, upstreamB, upstreamC] = await Promise.all([
+      fetch(`https://de1.api.radio-browser.info/json/stations/search?${queries[0].toString()}`, {method: 'GET'}),
+      fetch(`https://de1.api.radio-browser.info/json/stations/search?${queries[1].toString()}`, {method: 'GET'}),
+      fetch(`https://de1.api.radio-browser.info/json/stations/search?${queries[2].toString()}`, {method: 'GET'}),
     ]);
 
-    const [rawA, rawB] = await Promise.all([upstreamA.json(), upstreamB.json()]);
+    const [rawA, rawB, rawC] = await Promise.all([upstreamA.json(), upstreamB.json(), upstreamC.json()]);
 
-    if (!upstreamA.ok || !upstreamB.ok || !Array.isArray(rawA) || !Array.isArray(rawB)) {
+    if (
+      !upstreamA.ok ||
+      !upstreamB.ok ||
+      !upstreamC.ok ||
+      !Array.isArray(rawA) ||
+      !Array.isArray(rawB) ||
+      !Array.isArray(rawC)
+    ) {
       return res.status(502).json({error: 'Failed to fetch stations'});
     }
 
-    const merged = [...rawA, ...rawB];
+    const merged = [...rawA, ...rawB, ...rawC];
     const seen = new Set<string>();
 
     const filtered = merged
       .filter((item: any) => item?.name && (item?.url_resolved || item?.url))
       .filter((item: any) => Number(item?.lastcheckok) === 1)
       .filter((item: any) => Number.isFinite(Number(item?.longitude)) && Number.isFinite(Number(item?.latitude)))
+      .filter((item: any) => Number(item?.bitrate || 0) >= 64)
       .filter((item: any) => {
         const key = String(item.stationuuid || item.url_resolved || item.url);
         if (seen.has(key)) return false;

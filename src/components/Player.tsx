@@ -39,6 +39,37 @@ export default function Player({ station, autoplaySignal = 0, onPlaybackError }:
   }, [volume, isMuted]);
 
   useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+
+    const mediaSession = navigator.mediaSession;
+
+    if (!station) {
+      mediaSession.metadata = new MediaMetadata({
+        title: 'World Radio Slices',
+        artist: 'Global Frequency Explorer',
+      });
+      return;
+    }
+
+    mediaSession.metadata = new MediaMetadata({
+      title: station.name,
+      artist: `${station.location} • ${station.country}`,
+      album: 'World Radio Slices',
+    });
+
+    mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+  }, [station, isPlaying]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+
+    const mediaSession = navigator.mediaSession;
+    mediaSession.setActionHandler('play', () => setIsPlaying(true));
+    mediaSession.setActionHandler('pause', () => setIsPlaying(false));
+    mediaSession.setActionHandler('stop', () => setIsPlaying(false));
+  }, []);
+
+  useEffect(() => {
     if (station) {
       setIsPlaying(true);
     }

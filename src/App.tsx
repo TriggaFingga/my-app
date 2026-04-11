@@ -53,7 +53,7 @@ export default function App() {
   const [stationChecks, setStationChecks] = useState<StationCheck[]>([]);
   const [checkTimestamp, setCheckTimestamp] = useState<string>('');
   const [autoplaySignal, setAutoplaySignal] = useState(0);
-  const [failedStationIds, setFailedStationIds] = useState<string[]>([]);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadStations = async () => {
@@ -77,6 +77,7 @@ export default function App() {
   const handleSelectStation = (station: Station) => {
     if (!station.isPlayable) return;
     setSelectedStation(station);
+    setPlaybackError(null);
     setAutoplaySignal((prev) => prev + 1);
   };
 
@@ -143,19 +144,7 @@ export default function App() {
   };
 
   const handlePlaybackError = (failedStation: Station) => {
-    setFailedStationIds((prev) => {
-      if (prev.includes(failedStation.id)) return prev;
-      return [...prev, failedStation.id];
-    });
-
-    const fallback = stations.find(
-      (station) => station.isPlayable && station.id !== failedStation.id && !failedStationIds.includes(station.id),
-    );
-
-    if (fallback) {
-      setSelectedStation(fallback);
-      setAutoplaySignal((prev) => prev + 1);
-    }
+    setPlaybackError(`「${failedStation.name}」目前無法播放，請換一台試試。`);
   };
 
   return (
@@ -248,6 +237,11 @@ export default function App() {
             autoplaySignal={autoplaySignal}
             onPlaybackError={handlePlaybackError}
           />
+          {playbackError && (
+            <div className="px-4 py-3 bg-red-500/10 border border-red-400/30 rounded-2xl text-xs text-red-300">
+              {playbackError}
+            </div>
+          )}
           <div className="p-4 sm:p-5 bg-white/[0.03] border border-white/5 rounded-2xl sm:rounded-3xl">
             <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-white/30 mb-3">Notion Search</div>
             {searchError ? (

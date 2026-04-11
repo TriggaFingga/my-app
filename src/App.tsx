@@ -3,7 +3,7 @@ import WorldMap from './components/WorldMap';
 import Player from './components/Player';
 import { Station } from './types';
 import { STATIONS } from './data/stations';
-import { Radio, Search, Menu, X, Globe } from 'lucide-react';
+import { Radio, Search, Menu, X, Globe, Shuffle } from 'lucide-react';
 import { cn } from './lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -51,6 +51,7 @@ export default function App() {
   const [isSearching, setIsSearching] = useState(false);
   const [stationChecks, setStationChecks] = useState<StationCheck[]>([]);
   const [checkTimestamp, setCheckTimestamp] = useState<string>('');
+  const [autoplaySignal, setAutoplaySignal] = useState(0);
 
   const handleNotionSearch = async () => {
     const query = searchQuery.trim();
@@ -107,6 +108,13 @@ export default function App() {
     setStationChecks(checks);
   };
 
+  const handleRandomStationPlay = () => {
+    const index = Math.floor(Math.random() * STATIONS.length);
+    const randomStation = STATIONS[index];
+    setSelectedStation(randomStation);
+    setAutoplaySignal((prev) => prev + 1);
+  };
+
   return (
     <div className="min-h-screen bg-[#020202] text-white font-sans selection:bg-orange-500/30 overflow-hidden flex flex-col">
       {/* Atmospheric Background */}
@@ -129,6 +137,15 @@ export default function App() {
               <p className="text-[9px] font-mono uppercase tracking-[0.4em] text-white/20">Global Frequency Explorer // v1.2.0</p>
             </div>
           </div>
+          <button
+            onClick={handleRandomStationPlay}
+            className="ml-2 h-10 px-4 rounded-full bg-white/[0.04] border border-white/10 hover:bg-white/[0.12] transition-all flex items-center gap-2"
+            title="隨機播放全球電台"
+          >
+            <Globe size={14} className="text-orange-400" />
+            <Shuffle size={13} className="text-white/70" />
+            <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/70">Random Play</span>
+          </button>
         </div>
 
         <nav className="hidden lg:flex items-center gap-10 text-[10px] font-mono uppercase tracking-[0.4em] text-white/30">
@@ -176,7 +193,7 @@ export default function App() {
 
         {/* Player Section */}
         <section className="flex-1 h-full min-h-[500px] lg:min-h-0 flex flex-col gap-6">
-          <Player station={selectedStation} />
+          <Player station={selectedStation} autoplaySignal={autoplaySignal} />
           <div className="p-5 bg-white/[0.03] border border-white/5 rounded-3xl">
             <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-white/30 mb-3">Notion Search</div>
             {searchError ? (

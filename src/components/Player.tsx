@@ -6,9 +6,10 @@ import { cn } from '../lib/utils';
 
 interface PlayerProps {
   station: Station | null;
+  autoplaySignal?: number;
 }
 
-export default function Player({ station }: PlayerProps) {
+export default function Player({ station, autoplaySignal = 0 }: PlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.8);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -32,6 +33,12 @@ export default function Player({ station }: PlayerProps) {
       audioRef.current.volume = volume;
     }
   }, [volume]);
+
+  useEffect(() => {
+    if (station) {
+      setIsPlaying(true);
+    }
+  }, [autoplaySignal, station]);
 
   const togglePlay = () => {
     if (!station) return;

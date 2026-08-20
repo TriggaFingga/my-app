@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Procedural Dragon V4</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#121212;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.badge{position:fixed;left:14px;bottom:12px;color:#999;font:11px ui-monospace,monospace;letter-spacing:.08em;opacity:.62}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="badge">V4 · ORNATE SKELETAL DRAGON</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,DPR;
+function resize(){
+  DPR=Math.min(devicePixelRatio||1,2);
+  W=innerWidth; H=innerHeight;
+  c.width=W*DPR; c.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+resize(); addEventListener('resize',resize);
+
+const N=88, SEG=10.5;
+const pts=Array.from({length:N},(_,i)=>({x:W*.54+i*SEG,y:H*.50,vx:0,vy:0}));
+const target={x:W*.33,y:H*.50};
+function setTarget(x,y){target.x=x;target.y=y}
+addEventListener('pointermove',e=>setTarget(e.clientX,e.clientY),{passive:true});
+addEventListener('pointerdown',e=>setTarget(e.clientX,e.clientY),{passive:true});
+addEventListener('touchmove',e=>{
+  const t=e.touches[0]; if(t)setTarget(t.clientX,t.clientY);
+},{passive:true});
+
+function norm(x,y){const l=Math.hypot(x,y)||1;return [x/l,y/l]}
+function tangent(i){
+  const a=pts[Math.max(0,i-1)],b=pts[Math.min(N-1,i+1)];
+  return norm(b.x-a.x,b.y-a.y);
+}
+function widthAt(i){
+  const t=i/(N-1),s=Math.max(0,Math.min(1,(t-.02)/.93));
+  let w=7+48*Math.pow(Math.sin(Math.PI*s),1.12);
+  if(t>.70) w*=Math.max(.24,1-.75*((t-.70)/.30));
+  return w;
+}
+function P(x,y){return{x,y}}
+function line(a,b,alpha=.78,lw=.65){
+  ctx.globalAlpha=alpha;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+}
+function poly(arr,alpha=.78,lw=.65){
+  ctx.globalAlpha=alpha;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(arr[0].x,arr[0].y);
+  for(let i=1;i<arr.length;i++)ctx.lineTo(arr[i].x,arr[i].y);
+  ctx.stroke();
+}
+
+function update(){
+  const h=pts[0];
+  h.vx=(h.vx+(target.x-h.x)*.018)*.91;
+  h.vy=(h.vy+(target.y-h.y)*.018)*.91;
+  h.x+=h.vx; h.y+=h.vy;
+
+  for(let pass=0;pass<3;pass++){
+    for(let i=1;i<N;i++){
+      const a=pts[i-1],b=pts[i];
+      const [ux,uy]=norm(b.x-a.x,b.y-a.y);
+      b.x=a.x+ux*SEG; b.y=a.y+uy*SEG;
+    }
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle="#dedede";
+  ctx.lineCap="round";ctx.lineJoin="round";
+  poly(pts,.88,.78);
+
+  const up=[],dn=[];
+  for(let i=0;i<N;i++){
+    const p=pts[i],[tx,ty]=tangent(i),nx=-ty,ny=tx,w=widthAt(i);
+    up.push(P(p.x+nx*w*.12,p.y+ny*w*.12));
+    dn.push(P(p.x-nx*w*.09,p.y-ny*w*.09));
+  }
+  poly(up,.40,.40); poly(dn,.27,.35);
+
+  for(let i=4;i<N-10;i+=2){
+    const p=pts[i],[tx,ty]=tangent(i),nx=-ty,ny=tx;
+    const s=4.5+4*Math.sin(Math.PI*i/N);
+    line(P(p.x+nx*s,p.y+ny*s),P(p.x-nx*s,p.y-ny*s),.45,.42);
+    ctx.globalAlpha=.45;ctx.beginPath();ctx.arc(p.x,p.y,1.05,0,Math.PI*2);ctx.stroke();
+  }
+
+  for(let i=7;i<N-13;i+=2){
+    const p=pts[i],[tx,ty]=tangent(i),nx=-ty,ny=tx,w=widthAt(i);
+    const phase=((i>>1)&1)?1:-1;
+    [-1,1].forEach(side=>{
+      const sw=w*(side<0?.92:1.0);
+      const k1=P(p.x+nx*side*sw*.34+tx*2.5*phase,p.y+ny*side*sw*.34+ty*2.5*phase);
+      const k2=P(p.x+nx*side*sw*.72+tx*6*phase,p.y+ny*side*sw*.72+ty*6*phase);
+      const tip=P(p.x+nx*side*sw+tx*11*phase,p.y+ny*side*sw+ty*11*phase);
+      poly([p,k1,k2,tip],.78,.52);
+      const b1=P(k2.x-tx*8*phase+nx*side*5,k2.y-ty*8*phase+ny*side*5);
+      line(k2,b1,.48,.38);
+      if(i%4===1){
+        const b2=P(tip.x-tx*10*phase+nx*side*6,tip.y-ty*10*phase+ny*side*6);
+        line(tip,b2,.32,.34);
+      }
+    });
+
+    if(i%4===1){
+      const a=P(p.x+nx*w*.17,p.y+ny*w*.17);
+      const b=P(a.x+nx*w*.35-tx*8,a.y+ny*w*.35-ty*8);
+      const c=P(b.x+nx*w*.14+tx*9,b.y+ny*w*.14+ty*9);
+      poly([a,b,c],.42,.38);
+    }
+  }
+
+  [[24,1,1],[34,-1,-1],[46,1,-1],[58,-1,1]].forEach(([idx,side,bend])=>{
+    const p=pts[idx],[tx,ty]=tangent(idx),nx=-ty,ny=tx,w=widthAt(idx);
+    const hip=P(p.x+nx*side*w*.70,p.y+ny*side*w*.70);
+    const elbow=P(hip.x+nx*side*34+tx*20*bend,hip.y+ny*side*34+ty*20*bend);
+    const wrist=P(elbow.x+nx*side*26-tx*22*bend,elbow.y+ny*side*26-ty*22*bend);
+    const palm=P(wrist.x+nx*side*14+tx*10*bend,wrist.y+ny*side*14+ty*10*bend);
+    poly([p,hip,elbow,wrist,palm],.82,.72);
+    [hip,elbow,wrist].forEach(q=>{
+      ctx.globalAlpha=.52;ctx.beginPath();ctx.arc(q.x,q.y,1.7,0,Math.PI*2);ctx.stroke();
+    });
+    [-1.5,-.75,0,.75,1.5].forEach(sp=>{
+      line(palm,P(palm.x+nx*side*11+tx*sp*6,palm.y+ny*side*11+ty*sp*6),.5,.36);
+    });
+  });
+
+  for(let idx=N-14;idx<N-2;idx+=2){
+    const p=pts[idx],[tx,ty]=tangent(idx),nx=-ty,ny=tx,f=(N-idx)/14;
+    [-1,1].forEach(side=>{
+      const a=P(p.x+nx*side*(14+24*f),p.y+ny*side*(14+24*f));
+      const b=P(a.x-tx*(10+16*f)+nx*side*7,a.y-ty*(10+16*f)+ny*side*7);
+      poly([p,a,b],.43,.34);
+    });
+  }
+
+  const h=pts[0],n=pts[1];
+  let [tx,ty]=norm(h.x-n.x,h.y-n.y),nx=-ty,ny=tx;
+  const sn=P(h.x+tx*44,h.y+ty*44);
+  const upper=P(h.x+tx*23+nx*15,h.y+ty*23+ny*15);
+  const lower=P(h.x+tx*26-nx*15,h.y+ty*26-ny*15);
+  const brow=P(h.x-tx*3+nx*23,h.y-ty*3+ny*23);
+  const back=P(h.x-tx*25+nx*5,h.y-ty*25+ny*5);
+  const neck=P(h.x-tx*18-nx*12,h.y-ty*18-ny*12);
+  poly([sn,upper,brow,back,neck,lower,sn],.92,.82);
+  line(upper,lower,.28,.34);
+
+  const eye=P(upper.x*.48+brow.x*.52,upper.y*.48+brow.y*.52);
+  ctx.globalAlpha=.82;ctx.beginPath();ctx.arc(eye.x,eye.y,4.1,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(eye.x,eye.y,1.1,0,Math.PI*2);ctx.stroke();
+
+  for(let k=0;k<6;k++){
+    const u=(k+1)/7;
+    const x=sn.x*(1-u)+lower.x*u,y=sn.y*(1-u)+lower.y*u;
+    line(P(x,y),P(x-nx*6,y-ny*6),.52,.34);
+  }
+
+  [-1,1].forEach(side=>{
+    const root=P(brow.x-tx*1,brow.y-ty*1);
+    const h1=P(root.x+nx*side*27-tx*18,root.y+ny*side*27-ty*18);
+    const h2=P(h1.x+nx*side*25-tx*22,h1.y+ny*side*25-ty*22);
+    const h3=P(h2.x+nx*side*14-tx*14,h2.y+ny*side*14-ty*14);
+    poly([root,h1,h2,h3],.82,.70);
+    line(h1,P(h1.x-tx*10+nx*side*12,h1.y-ty*10+ny*side*12),.48,.38);
+    line(h2,P(h2.x-tx*8+nx*side*10,h2.y-ty*8+ny*side*10),.48,.38);
+  });
+
+  [-1,1].forEach(side=>{
+    const s=P(sn.x+nx*side*3,sn.y+ny*side*3);
+    const a=P(s.x+tx*55+nx*side*22,s.y+ty*55+ny*side*22);
+    const b=P(a.x+tx*62-nx*side*13,a.y+ty*62-ny*side*13);
+    const c=P(b.x+tx*48+nx*side*10,b.y+ty*48+ny*side*10);
+    poly([s,a,b,c],.50,.34);
+  });
+
+  ctx.globalAlpha=1;
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+loop();
+</script>
+</body>
+</html>

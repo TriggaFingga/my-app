@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/dragon", "destination": "/dragon/index.html" },
+    { "source": "/dragon/", "destination": "/dragon/index.html" }
+  ]
+}
